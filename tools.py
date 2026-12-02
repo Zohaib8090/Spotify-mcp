@@ -606,8 +606,12 @@ def register(mcp, get_token: Callable[[], str]) -> None:
     @mcp.tool()
     def remove_from_playlist(playlist: str, uris: list[str]) -> dict:
         """Remove all occurrences of the given track URIs from a playlist."""
-        body = {"tracks": [{"uri": u} for u in uris[:100]]}
-        return pl_req("DELETE", _pid(playlist), body=body)
+        uris = uris[:100]
+        pid = _pid(playlist)
+        res = req("DELETE", f"/playlists/{pid}/items", body={"items": [{"uri": u} for u in uris]})
+        if isinstance(res, dict) and res.get("_status") in (400, 404, 405):
+            res = req("DELETE", f"/playlists/{pid}/tracks", body={"tracks": [{"uri": u} for u in uris]})
+        return res
 
     @mcp.tool()
     def delete_playlist(playlist: str, confirm: bool = False) -> dict:
