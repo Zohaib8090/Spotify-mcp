@@ -522,7 +522,7 @@ async def spotify_setup(request: Request):
             status_code=503,
         )
 
-    client_id = SPOTIFY_CLIENT_ID
+    client_id = ""
     if request.method == "POST":
         content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
         if content_type != "application/x-www-form-urlencoded":
@@ -562,8 +562,7 @@ Your Spotify login and permissions stay with your Spotify account.</p>
 async def root(request: Request):
     endpoint = html.escape(f"{PUBLIC_URL}/mcp")
     callback = html.escape(callback_url())
-    client_mode = ("Use the shared Spotify app or enter your own Client ID when connecting."
-                   if SPOTIFY_CLIENT_ID else "Bring your own Spotify app Client ID when connecting.")
+    client_mode = "Enter your own Spotify app Client ID when connecting."
     storage_state = await session_storage_status()
     browser = browser_session(request)
     connected = bool(browser and storage_state == "available" and await ensure_session(browser))
@@ -594,7 +593,7 @@ async def root(request: Request):
 which Spotify app Client ID to use.</p>{service_status}
 <div class="grid"><section><h2>MCP endpoint</h2><p><code>{endpoint}</code></p>
 <p class="small">Add this URL as a remote MCP server in your AI client.</p></section>
-<section><h2>Bring your own Spotify app</h2><p>{html.escape(client_mode)}</p>
+<section><h2>Your Spotify app</h2><p>{html.escape(client_mode)}</p>
 <p class="small">PKCE is used; a Spotify client secret is not needed or requested.</p></section></div>
 <section><h2>Your connection</h2>{connection_status}</section>
 <section><h2>Setup checklist</h2><ol>
@@ -607,6 +606,7 @@ which Spotify app Client ID to use.</p>{service_status}
 Machine-readable status: <a href="/api/status">/api/status</a></p>
 <p>Account access: <strong>{"restricted by an account allowlist" if ALLOWED_USERS else "public"}</strong></p>
 <p class="small">{html.escape(storage_status)}. Per-user Spotify refresh tokens are encrypted before storage.</p>
+<p class="small">This integration uses the Spotify Web API. Spotify Premium is generally required for playback control; search and other features depend on Spotify account access and current API rules.</p>
 <p class="small">Free hosting plans may sleep while idle. Use an always-on plan for continuous availability.</p></section>
 <footer>Spotify MCP - Your Spotify access is authorized by Spotify.</footer>"""
     response = HTMLResponse(_page("Spotify MCP", content), headers={"Cache-Control": "no-store"})

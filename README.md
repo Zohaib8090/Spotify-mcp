@@ -23,6 +23,10 @@ Only a Spotify Client ID is needed. This server uses PKCE and does not ask for a
 client secret or an AI-provider API key. Spotify's app mode, user limits, API policies, and
 rate limits still apply.
 
+This integration uses the Spotify Web API. Spotify Premium is generally required for
+playback control (such as starting or skipping playback). Search, catalog, and other features
+depend on Spotify account access and the API rules in effect for your app.
+
 ## Deploy your own instance
 
 1. Deploy this repository as a Render Blueprint using `render.yaml`, or run it on another
@@ -36,9 +40,9 @@ rate limits still apply.
    environment settings. The JSON value is the service-account key contents. On a Google
    Cloud host with Application Default Credentials, provide the project ID; Cloud Run ADC is
    detected automatically. For other ADC environments, set `FIRESTORE_USE_ADC=true`.
-5. Optionally set `SPOTIFY_CLIENT_ID` as a default Spotify app Client ID. Users can still
-   enter a different Client ID during OAuth. Keeping the original value also preserves older
-   connections created before per-user Client IDs were supported.
+5. `SPOTIFY_CLIENT_ID` is no longer used as a prefilled default: each user enters their own
+   Client ID during OAuth. If an older deployment used this setting, keep its value during
+   migration of existing stateless tokens.
 6. Set `PUBLIC_URL` to the public base URL if the host does not provide
    `RENDER_EXTERNAL_URL`.
 7. Add `<PUBLIC_URL>/spotify/callback` as a Redirect URI in each Spotify app that will use
@@ -73,6 +77,8 @@ python test_flow.py
   but uninterrupted availability requires an always-on hosting plan.
 - Playback commands require an active Spotify device. Open Spotify once and retry if no
   device is available.
+- Spotify Premium is generally required for playback control. Other Web API features may be
+  available without Premium, depending on Spotify's current account and app policies.
 - Spotify may restrict some API endpoints for apps in Development mode.
 
 ## Environment variables
@@ -85,7 +91,7 @@ python test_flow.py
 | `GOOGLE_APPLICATION_CREDENTIALS` | Optional service-account file path when using ADC. |
 | `FIRESTORE_USE_ADC` | Set to `true` to use Application Default Credentials outside Cloud Run. |
 | `PUBLIC_URL` | Optional public base URL; defaults to `RENDER_EXTERNAL_URL` or localhost. |
-| `SPOTIFY_CLIENT_ID` | Optional default Client ID to prefill on the OAuth setup page. |
+| `SPOTIFY_CLIENT_ID` | Legacy fallback used only when migrating older stateless tokens. |
 | `ALLOWED_SPOTIFY_USER_IDS` | Optional comma-separated account allowlist; unset for public use. |
 | `ALLOWED_REDIRECTS` | Optional comma-separated MCP OAuth callback allowlist additions. |
 | `PORT` | Optional listening port; defaults to `10000`. |

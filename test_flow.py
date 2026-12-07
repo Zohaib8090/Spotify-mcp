@@ -171,8 +171,9 @@ for redirect in SUPPORTED_REDIRECTS:
 
 with TestClient(A.mcp.streamable_http_app(), base_url="https://example.onrender.com", follow_redirects=False) as c:
     r = c.get("/")
-    ok(r.status_code == 200 and "MCP endpoint" in r.text and "/spotify/callback" in r.text,
-       "homepage displays setup and service information")
+    ok(r.status_code == 200 and "MCP endpoint" in r.text and "/spotify/callback" in r.text and
+       "Spotify Premium" in r.text and "Spotify Web API" in r.text,
+       "homepage displays setup, service information, and playback requirements")
 
     r = c.get("/api/status")
     ok(r.status_code == 200 and r.json()["status"] == "ok" and
@@ -227,8 +228,9 @@ with TestClient(A.mcp.streamable_http_app(), base_url="https://example.onrender.
        "status reports a configured but unavailable Firestore service")
     A.session_store.available = True
     r = c.get("/spotify/setup", params={"state": setup_state})
-    ok(r.status_code == 200 and "Spotify app Client ID" in r.text and "client secret" in r.text,
-       "Spotify setup explains Client ID and PKCE")
+    ok(r.status_code == 200 and "Spotify app Client ID" in r.text and "client secret" in r.text and
+       'name="client_id" value=""' in r.text,
+       "Spotify setup asks each user to enter their Client ID and explains PKCE")
     saved_client_id = A.SPOTIFY_CLIENT_ID
     A.SPOTIFY_CLIENT_ID = ""
     r = c.get("/spotify/setup", params={"state": setup_state})
