@@ -1,50 +1,92 @@
-# Spotify MCP (hosted on Render)
+# Spotify MCP
 
-Control your Spotify from Claude, ChatGPT, Gemini, and Grok: playback, search, artist and album
-catalog, podcasts, audiobooks, playlists, discovery, library, follows, and listening
-history. No database; logins are encrypted blobs, so restarts never sign you out.
+Control Spotify from MCP-compatible AI clients, including Claude, ChatGPT, Gemini, and
+Grok. Features include playback, search, playlists, library, podcasts, audiobooks, discovery,
+and listening history.
 
-## Deploy
+The server stores encrypted Spotify refresh tokens in Firestore. Records are isolated by
+Spotify account, Spotify app, and MCP client. Short-lived MCP access and refresh tokens
+contain only the signed session identity; Spotify credentials stay server-side. The dashboard
+shows the current browser's connection state and can disconnect that saved session.
 
-1. Push this folder to a GitHub repo (private is fine).
-2. Render dashboard > New > Blueprint > pick the repo. It reads `render.yaml`.
-3. Set `SPOTIFY_CLIENT_ID` when asked. Leave `SECRET_KEY` as generated. Set
-   `ALLOWED_SPOTIFY_USER_IDS` to your Spotify username/id (profile > share > the id in the link).
-4. When the deploy is live, note the URL, for example `https://spotify-mcp-abcd.onrender.com`.
-5. In the Spotify developer dashboard, add this Redirect URI to your app and save:
-   `https://spotify-mcp-abcd.onrender.com/spotify/callback`  (use your real URL)
-   Also add your own Spotify account under User Management.
-6. Add the server as a custom connector in your supported client:
-   - Claude: `https://spotify-mcp-abcd.onrender.com/mcp`
-   - ChatGPT: `https://spotify-mcp-abcd.onrender.com/mcp`
-   - Gemini: `https://spotify-mcp-abcd.onrender.com/mcp`
-   - Grok: `https://spotify-mcp-abcd.onrender.com/mcp`
-   Connect, log in to Spotify, press Agree.
+## Use a shared hosted server
 
-If Render gave your service a different URL than you expected, set the `PUBLIC_URL`
-env var to it exactly (https, no trailing slash).
+1. Open the service homepage and copy its MCP endpoint.
+2. In your Spotify Developer Dashboard, create an app and add the exact Spotify callback
+   shown on the homepage as a Redirect URI.
+3. Add the MCP endpoint to your MCP-compatible AI client. During connection, enter the
+   Spotify app Client ID and sign in to Spotify.
+4. If the Spotify app is in Development mode, its owner must add your Spotify account to
+   the app's allowed users.
 
-## Notes
+Only a Spotify Client ID is needed. This server uses PKCE and does not ask for a Spotify
+client secret or an AI-provider API key. Spotify's app mode, user limits, API policies, and
+rate limits still apply.
 
-- Free Render services sleep when idle. The first request after a sleep takes about 30-60 s;
-  if the connector times out, just retry. `starter` plan keeps it awake.
-- Playback commands need an active Spotify device (open the Spotify app once).
-- New connections request library access for tracks, albums, shows, episodes, and audiobooks;
-   playlist edits and cover uploads require playlist permissions and `ugc-image-upload`.
-   Reconnect the connector after deploying scope changes so Spotify can grant the new permissions.
-- Spotify may restrict recommendations, related artists, and audio analysis/features for some apps;
-   those tools return Spotify's error rather than failing the server.
-- Revoke access any time: Spotify account > Apps > remove. Changing `SECRET_KEY` logs out all clients.
-- Spotify may restrict some Web API endpoints for development-mode apps. Errors are returned
-  to the AI client as text rather than crashing.
-- Test locally with Spotify mocked: `pip install -r requirements.txt && python test_flow.py`
+## Deploy your own instance
 
-## Env vars
+1. Deploy this repository as a Render Blueprint using `render.yaml`, or run it on another
+   HTTPS-capable Python host.
+2. Create a Google Cloud project, enable the Firestore API, and create a Firestore database
+   in Native mode.
+3. Create a service account with the Firestore User (`roles/datastore.user`) role. Keep its
+   JSON key private; never commit it or share it in an issue or chat.
+4. Configure `SECRET_KEY` with a stable, private random value and configure
+   `FIRESTORE_PROJECT_ID` plus `FIRESTORE_CREDENTIALS_JSON` in the hosting provider's secret
+   environment settings. The JSON value is the service-account key contents. On a Google
+   Cloud host with Application Default Credentials, provide the project ID; Cloud Run ADC is
+   detected automatically. For other ADC environments, set `FIRESTORE_USE_ADC=true`.
+5. Optionally set `SPOTIFY_CLIENT_ID` as a default Spotify app Client ID. Users can still
+   enter a different Client ID during OAuth. Keeping the original value also preserves older
+   connections created before per-user Client IDs were supported.
+6. Set `PUBLIC_URL` to the public base URL if the host does not provide
+   `RENDER_EXTERNAL_URL`.
+7. Add `<PUBLIC_URL>/spotify/callback` as a Redirect URI in each Spotify app that will use
+   the service.
+8. Leave `ALLOWED_SPOTIFY_USER_IDS` unset for public use. If a previously deployed service
+   has this variable set, remove it from the host's environment settings.
 
-| name | purpose |
+Changing `SECRET_KEY` makes previously encrypted Firestore tokens unreadable and forces
+users to reconnect. Back up the key securely and keep it stable across deploys. Older tokens
+from the previous stateless version are migrated to Firestore when the user next connects
+with a valid MCP token; keep the old default `SPOTIFY_CLIENT_ID` configured during that
+migration if those sessions used it.
+
+For local development, install dependencies and run the mocked flow:
+
+```sh
+pip install -r requirements.txt
+python test_flow.py
+```
+
+## Dashboard, status, and availability
+
+- `GET /` shows service setup, this browser's connection status, and a disconnect action.
+- `POST /spotify/disconnect` removes this browser's per-user Firestore session, invalidates
+  its MCP tokens, clears the dashboard cookie, and returns the status to disconnected.
+- `GET /api/status` provides non-secret service, storage-configuration, and browser-session
+  status. It never returns Spotify account IDs or credentials.
+- `GET /healthz` is the lightweight hosting health check.
+- OAuth setup errors are shown with actionable guidance. Spotify API errors are returned to
+  the MCP client as tool errors.
+- Free Render instances may sleep while idle. Firestore preserves connections across restarts,
+  but uninterrupted availability requires an always-on hosting plan.
+- Playback commands require an active Spotify device. Open Spotify once and retry if no
+  device is available.
+- Spotify may restrict some API endpoints for apps in Development mode.
+
+## Environment variables
+
+| Name | Purpose |
 |---|---|
-| SPOTIFY_CLIENT_ID | your Spotify app's Client ID (no secret needed, PKCE) |
-| SECRET_KEY | encrypts tokens (auto-generated by render.yaml) |
-| PUBLIC_URL | optional; defaults to Render's `RENDER_EXTERNAL_URL` |
-| ALLOWED_SPOTIFY_USER_IDS | optional but recommended allowlist |
-| ALLOWED_REDIRECTS | optional; defaults to supported connector callback URLs for Claude, ChatGPT, and Grok |
+| `SECRET_KEY` | Required and stable; encrypts Firestore refresh tokens and signed sessions. |
+| `FIRESTORE_PROJECT_ID` | Firestore project ID. |
+| `FIRESTORE_CREDENTIALS_JSON` | Service-account JSON for non-GCP hosts such as Render. Keep secret. |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Optional service-account file path when using ADC. |
+| `FIRESTORE_USE_ADC` | Set to `true` to use Application Default Credentials outside Cloud Run. |
+| `PUBLIC_URL` | Optional public base URL; defaults to `RENDER_EXTERNAL_URL` or localhost. |
+| `SPOTIFY_CLIENT_ID` | Optional default Client ID to prefill on the OAuth setup page. |
+| `ALLOWED_SPOTIFY_USER_IDS` | Optional comma-separated account allowlist; unset for public use. |
+| `ALLOWED_REDIRECTS` | Optional comma-separated MCP OAuth callback allowlist additions. |
+| `PORT` | Optional listening port; defaults to `10000`. |
+| `KEEPALIVE_SECONDS` | Optional Render keepalive interval; set to `0` to disable. |
