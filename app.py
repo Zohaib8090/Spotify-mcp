@@ -62,6 +62,9 @@ ALLOWED_REDIRECTS = {u.strip() for u in os.environ.get(
     "https://x.ai/api/mcp/auth_callback",
 ).split(",") if u.strip()}
 LOOPBACK = re.compile(r"^http://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(/|$)")
+GEMINI_REDIRECT = re.compile(
+    r"^https://oauth-redirect\.googleusercontent\.com/r/user_bound_custom-mcp-[a-f0-9]{24}$"
+)
 
 ACCOUNTS = "https://accounts.spotify.com"
 SPOTIFY_SCOPES = " ".join([
@@ -108,7 +111,7 @@ class OpenClient(OAuthClientInformationFull):
         if redirect_uri is None:
             raise InvalidRedirectUriError("redirect_uri is required")
         u = str(redirect_uri)
-        if u in ALLOWED_REDIRECTS or LOOPBACK.match(u):
+        if u in ALLOWED_REDIRECTS or LOOPBACK.match(u) or GEMINI_REDIRECT.match(u):
             return redirect_uri
         raise InvalidRedirectUriError(f"Redirect URI '{u}' is not allowed")
 

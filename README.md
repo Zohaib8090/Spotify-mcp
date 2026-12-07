@@ -1,6 +1,6 @@
 # Spotify MCP (hosted on Render)
 
-Control your Spotify from Claude, ChatGPT, and Grok: playback, search, artist and album
+Control your Spotify from Claude, ChatGPT, Gemini, and Grok: playback, search, artist and album
 catalog, podcasts, audiobooks, playlists, discovery, library, follows, and listening
 history. No database; logins are encrypted blobs, so restarts never sign you out.
 
@@ -17,6 +17,7 @@ history. No database; logins are encrypted blobs, so restarts never sign you out
 6. Add the server as a custom connector in your supported client:
    - Claude: `https://spotify-mcp-abcd.onrender.com/mcp`
    - ChatGPT: `https://spotify-mcp-abcd.onrender.com/mcp`
+   - Gemini: `https://spotify-mcp-abcd.onrender.com/mcp`
    - Grok: `https://spotify-mcp-abcd.onrender.com/mcp`
    Connect, log in to Spotify, press Agree.
 

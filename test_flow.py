@@ -69,6 +69,7 @@ SUPPORTED_REDIRECTS = [
     "https://grok.com/api/mcp/auth_callback",
     "https://grok.com/connectors-oauth-exchange-code/",
     "https://x.ai/api/mcp/auth_callback",
+    "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-28c6d85fbc7f5ce26fb0b285",
 ]
 verifier = secrets.token_urlsafe(64)
 challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
