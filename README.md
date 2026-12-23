@@ -96,3 +96,9 @@ python test_flow.py
 | `ALLOWED_REDIRECTS` | Optional comma-separated MCP OAuth callback allowlist additions. |
 | `PORT` | Optional listening port; defaults to `10000`. |
 | `KEEPALIVE_SECONDS` | Optional Render keepalive interval; set to `0` to disable. |
+
+## License
+
+Copyright (c) 2026 Zohaib Baig. Released under the [MIT No-AI License](LICENSE): the MIT terms plus one restriction.
+You may use, copy, change and share this project, but you may not train AI models on it or feed its code to AI tools.
+Because of that restriction it is not the standard MIT License and not open source by the usual definition.
